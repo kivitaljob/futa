@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Агент: карьера в трансферном бизнесе</title>
+<style>
+:root{--bg:#dde4ea;--ink:#14202e;--mut:#5d6b7a;--card:#f8fafc;--ln:#b9c4cf;--hi:#f2c230;--ok:#1e7a55;--bad:#b8402f}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1520;--ink:#e6ebf1;--mut:#8b9aab;--card:#17212e;--ln:#2b394a;--ok:#4cc38a;--bad:#ef7b69}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:hidden}
+main{max-width:520px;margin:0 auto;padding:14px 16px 40px}
+h1,h2{font-family:Georgia,'Iowan Old Style',serif;margin:0;font-weight:700}
+.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.top h1{font-size:20px}.top span{color:var(--mut);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+.st{border-top:3px solid var(--ink);padding-top:4px;font-size:12px;color:var(--mut)}
+.st b{display:block;font:700 19px Georgia,serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.st i{display:block;height:3px;background:var(--ln);margin-top:4px}.st i u{display:block;height:100%;background:var(--ink)}
+.st.low b{color:var(--bad)}
+.stage{position:relative;height:392px;touch-action:pan-y;user-select:none}
+.card{position:absolute;inset:0;background:var(--card);border:1px solid var(--ln);border-radius:4px;padding:22px 22px 18px;display:flex;flex-direction:column;box-shadow:0 1px 0 var(--ln),0 12px 28px -14px rgba(10,20,35,.45);cursor:grab;will-change:transform}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--hi)}
+.card.go{transition:transform .25s ease,opacity .25s ease}
+.who{font-size:13px;color:var(--mut);margin-top:6px}
+.card h2{font-size:25px;line-height:1.15;margin:4px 0 12px}
+.card p{margin:0;font-size:16px}
+.sig{margin-top:auto;border-top:1px dashed var(--mut);padding-top:6px;font-size:12px;color:var(--mut)}
+.stamp{position:absolute;top:26px;padding:3px 12px;border:3px solid;font:700 18px Georgia,serif;opacity:0;pointer-events:none;background:var(--card);max-width:48%;text-align:center;line-height:1.2}
+.stamp.l{right:16px;color:var(--bad);transform:rotate(9deg)}
+.stamp.r{left:16px;color:var(--ok);transform:rotate(-9deg)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+button{font:600 15px system-ui,sans-serif;color:var(--ink);background:transparent;border:2px solid var(--ink);padding:12px 8px;border-radius:3px;cursor:pointer;min-height:48px}
+button:hover{background:var(--hi);border-color:var(--hi);color:#14202e}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button.one{grid-column:1/3}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{font:600 13px system-ui;padding:2px 8px;border:1px solid var(--ln);border-radius:2px;font-variant-numeric:tabular-nums}
+.chip.p{color:var(--ok)}.chip.m{color:var(--bad)}
+details{margin-top:22px;border-top:2px solid var(--ink)}
+summary{padding:10px 0;font:700 16px Georgia,serif;cursor:pointer}
+.cl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--ln);font-size:14px}
+.cl b{font-weight:600}.cl span{color:var(--mut);font-size:13px}.cl .r{text-align:right;font-variant-numeric:tabular-nums}
+.foot{margin-top:18px;display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.foot button{min-height:0;padding:4px 10px;font-size:13px;border-width:1px}
+.hint{text-align:center;color:var(--mut);font-size:13px;margin-top:10px}
+@media(prefers-reduced-motion:reduce){.card.go{transition:none}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><h1>Агент</h1><span id="date"></span></div>
+ <div class="stats" id="stats"></div>
+ <div class="stage" id="stage"></div>
+ <div class="btns" id="btns"></div>
+ <div class="hint">Свайп влево или вправо, либо стрелки на клавиатуре. Прогресс сохраняется сам.</div>
+ <details><summary>Клиенты</summary><div id="cl"></div></details>
+ <div class="foot"><span id="seas"></span><button id="reset">Начать заново</button></div>
+</main>
+<script>
+const KEY='football-agent-v1',MN=['Июл','Авг','Сен','Окт','Ноя','Дек','Янв','Фев','Мар','Апр','Май','Июн'];
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),P=a=>a[R(0,a.length-1)],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const FN=['Матеус','Лукас','Тибо','Давид','Эмиль','Ян','Рафаэль','Кай','Бруно','Артём','Марко','Диего'],LN=['Сильва','Мюллер','Дюбуа','Ковач','Рейес','Лунд','Оливейра','Хаген','Петров','Росси','Янссен','Окафор'];
+const CB=['Нортхейм','Гранада Сити','Порту Нова','Динамо Восток','Лион Атлетик','Ривер','Амстель','Стелла Милано'];
+const wg=o=>Math.round(Math.pow(o/50,5)*200),fee=o=>Math.round(Math.pow(o/50,6)*1000);
+const mp=(a0,a1,o0,o1)=>{const a=R(a0,a1),o=R(o0,o1);return{n:P(FN)+' '+P(LN),a,o,p:Math.min(92,o+(a<22?R(6,22):R(0,4))),y:R(2,4),m:60}};
+const money=v=>(v<0?'−':'')+Math.abs(Math.round(v))+' тыс. €';
+let s,card,drag=null,busy=false;
+
+function fresh(){return{y:2026,m:0,c:150,r:30,n:20,t:50,cl:[mp(17,19,52,60),mp(22,26,62,70),mp(27,31,70,76)],last:[],seasons:0,sum:null,over:null,dl:{}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+function load(){try{const j=localStorage.getItem(KEY);if(j)return JSON.parse(j)}catch(e){}return null}
+function ch(c,r,n,t){const d=s.dl;[['c',c],['r',r],['n',n],['t',t]].forEach(([k,v])=>{if(!v)return;const o=s[k];s[k]=k==='c'?o+v:cl(o+v,0,100);d[k]=(d[k]||0)+(s[k]-o)})}
+const E=(c,r,n,t,x,f)=>()=>{ch(c,r,n,t);f&&f();return x};
+const mood=(p,v)=>{p.m=cl(p.m+v,0,100)};
+const drop=p=>{s.cl=s.cl.filter(x=>x!==p)};
+const chance=(q,yes,no)=>()=>Math.random()<q?yes():no();
+
+/* ---------- Карточки ---------- */
+const pool=[
+s=>s.cl.length<8&&({id:'acad',w:'Скаут академии',t:'Талант из академии',x:'17-летний вингер ищет агента. Его родители просят оплатить переезд и частную школу.',a:['Отказать',E(0,0,0,0,'Парня подписал другой агент.')],b:['Подписать (−15)',E(-15,0,3,0,'Контракт подписан. Парень выглядит многообещающе.',()=>s.cl.push(mp(16,18,48,60)))]}),
+s=>s.cl.length<8&&({id:'vet',w:'Агент ветерана',t:'Ветеран ищет представителя',x:'31-летний защитник уходит от прежнего агента. Игрок надёжный, но потолок у него уже достигнут.',a:['Отказать',E(0,0,0,0,'Вы остались при своих клиентах.')],b:['Взять (−5)',E(-5,1,2,0,'Новый клиент даст стабильную комиссию.',()=>s.cl.push(mp(29,32,66,76)))]}),
+s=>{const p=P(s.cl);if(!p)return;const cb=P(CB),f=fee(p.o),cm=Math.round(f*.04);return{id:'of'+p.n,w:cb,t:'Предложение за '+p.n,x:`${cb} готов заплатить ${f} тыс. € за ${p.n}. Ваша комиссия: ${cm} тыс. €. Игрок колеблется.`,a:['Торговаться',chance(.5,E(Math.round(cm*1.6),3,2,0,'Клуб поднял цену. Сделка закрыта на лучших условиях.',()=>drop(p)),E(0,0,-3,0,'Клуб ушёл к другому игроку. Сделка сорвана.',()=>mood(p,-12)))],b:['Принять',E(cm,1,1,-1,'Сделка закрыта быстро, комиссия получена.',()=>drop(p))]}},
+s=>{const p=P(s.cl);if(!p)return;return{id:'rs'+p.n,w:p.n,t:'Просит повышения',x:`${p.n} хочет пересмотреть контракт: по его мнению, он стоит дороже, чем получает.`,a:['Отказать',E(0,0,0,-4,'Игрок недоволен, но остаётся.',()=>mood(p,-15))],b:['Выбить прибавку',chance(.6,E(15,1,1,5,'Клуб согласился на прибавку. Игрок доволен.',()=>{mood(p,15);p.o=Math.min(p.p,p.o+1)}),E(0,0,-4,0,'Клуб отказал. Переговоры подпортили отношения.'))]}},
+s=>{const p=P(s.cl);if(!p)return;return{id:'inj'+p.n,w:p.n,t:'Травма',x:`${p.n} получил травму связок и выбыл на несколько месяцев. Он просит вас найти хорошего врача.`,a:['Обычное лечение',E(0,0,0,-3,'Лечение затянулось, игрок раздражён.',()=>mood(p,-10))],b:['Лучшая клиника (−25)',E(-25,0,2,4,'Восстановление прошло быстро. Игрок это запомнил.',()=>mood(p,15))]}},
+s=>{const p=P(s.cl);if(!p)return;return{id:'poach'+p.n,w:'Конкурент',t:'Вас пытаются подвинуть',x:`Агент из крупной компании делает ${p.n} щедрые обещания.`,a:['Положиться на контракт',chance(.5,E(0,-2,0,-8,'Игрок ушёл к конкуренту.',()=>drop(p)),E(0,0,0,0,'Игрок остался. Конкурент ничего не добился.',()=>mood(p,5)))],b:['Встретиться лично (−6)',E(-6,0,0,2,'Разговор состоялся. Игрок вам доверяет.',()=>mood(p,20))]}},
+s=>{const p=P(s.cl);if(!p||p.y>1)return;return{id:'ren'+p.n,w:p.n,t:'Контракт на исходе',x:`Контракт ${p.n} заканчивается в этом сезоне. Клуб предлагает продление без прибавки.`,a:['Искать клуб получше',chance(.55,E(30,2,3,2,'Нашёлся клуб с лучшими условиями.',()=>{p.y=R(3,4);mood(p,10)}),E(0,0,-2,-3,'Достойных предложений нет. Игрок раздражён.',()=>mood(p,-15)))],b:['Продлить',E(8,0,0,1,'Контракт продлён на три года.',()=>{p.y+=3;mood(p,5)})]}},
+s=>{const p=P(s.cl);if(!p)return;return{id:'scan'+p.n,w:p.n,t:'Скандал в соцсетях',x:`Старый пост ${p.n} попал в медиа. Журналисты ждут реакции агента.`,a:['Дистанцироваться',E(0,3,0,-3,'Вы сохранили репутацию, игрок обижен.',()=>mood(p,-20))],b:['Публично защитить',E(0,-3,0,5,'Игрок благодарен, но часть прессы вами недовольна.',()=>mood(p,10))]}},
+s=>({id:'press',w:'Спортивный журналист',t:'Просит комментарий',x:'Журналист пишет о трансферном рынке и просит вас рассказать, кто из клиентов может сменить клуб.',a:['Отказать',E(0,0,-2,0,'Журналист запомнил отказ.')],b:['Дать комментарий',E(0,5,3,-4,'Публикация вышла, часть клиентов недовольна.')]}),
+s=>({id:'tax',w:'Налоговая служба',t:'Проверка',x:'К агентству пришли с плановой проверкой документов по сделкам прошлого года.',a:['Справимся сами',chance(.4,E(-60,-8,0,0,'Нашли ошибки в отчётности. Штраф и пятно на репутации.'),E(0,1,0,0,'Проверка закончилась без замечаний.'))],b:['Нанять юриста (−20)',E(-20,2,0,0,'Юрист всё подготовил, замечаний нет.')]}),
+s=>({id:'dinner',w:'Спортивный директор',t:'Приглашение на ужин',x:'Директор влиятельного клуба зовёт вас на неформальную встречу. Разговор может пригодиться позже.',a:['Отказаться',E(0,0,0,0,'Вы остались в офисе и разобрали бумаги.')],b:['Пойти (−8)',E(-8,0,10,0,'Вечер удался. В телефонной книге стало на один номер больше.')]}),
+s=>({id:'grey',w:'Директор клуба',t:'Скрытая комиссия',x:'Вам предлагают 50 тыс. € наличными сверх договора. Взамен нужно уговорить клиента выбрать их клуб.',a:['Отказать',E(0,3,0,3,'Вы отказались. Клиенты узнают об этом.')],b:['Согласиться',chance(.35,E(50,-25,-5,-10,'Схема всплыла. Федерация начала расследование.'),E(50,0,2,0,'Деньги получены. Пока никто ничего не заметил.'))]}),
+s=>({id:'late',w:'Бухгалтерия',t:'Клуб задерживает платёж',x:'Один из клубов не платит вам комиссию вот уже второй месяц.',a:['Ждать',E(15,0,-1,0,'Через месяц деньги пришли, но не полностью.')],b:['Подать иск (−10)',chance(.6,E(45,1,-2,0,'Суд вас поддержал. Клуб заплатил с пеней.'),E(-10,0,-3,0,'Иск отклонён, расходы не возмещены.'))]}),
+s=>({id:'merge',w:'Крупное агентство',t:'Предложение о слиянии',x:'Крупная компания предлагает вам войти в её структуру: стабильные деньги, но с общим пулом клиентов.',a:['Остаться независимым',E(0,1,0,3,'Клиенты ценят вашу независимость.')],b:['Согласиться',E(40,0,8,-8,'Ресурсов стало больше, а ощущения личного подхода меньше.')]}),
+s=>({id:'conf',w:'Организаторы',t:'Конференция агентов',x:'Через месяц в Лиссабоне пройдёт отраслевая конференция. Там собираются директора и скауты.',a:['Пропустить',E(0,0,0,0,'Вы остались работать с клиентами.')],b:['Поехать (−10)',E(-10,2,7,0,'Вы познакомились с полезными людьми.')]}),
+s=>({id:'data',w:'Аналитик',t:'База данных по игрокам',x:'Платформа предлагает подписку: аналитика, видео и рейтинги по тысячам игроков.',a:['Не нужно',E(0,0,0,0,'Вы продолжите работать по старинке.')],b:['Подписаться (−12)',E(-12,0,6,2,'Данные помогают быстрее находить варианты для клиентов.')]}),
+s=>{const p=P(s.cl);if(!p)return;return{id:'goal'+p.n,w:p.n,t:'Решающий гол',x:`${p.n} забил в важном матче. Спортивная пресса просит интервью.`,a:['Не раздувать',E(0,0,0,2,'Игрок оценил, что вы не гонитесь за шумихой.')],b:['Организовать интервью (−5)',E(-5,5,2,0,'Интервью вышло в прайм-тайм. Ваше имя на слуху.',()=>mood(p,6))]}}
+];
+function nextCard(){const ok=[];for(const f of pool){const c=f(s);if(c&&!s.last.includes(c.id))ok.push(c)}const c=P(ok.length?ok:pool.map(f=>f(s)).filter(Boolean));s.last.push(c.id);if(s.last.length>6)s.last.shift();return c}
+
+/* ---------- Ход времени ---------- */
+function tick(){
+ const inc=s.cl.reduce((a,p)=>a+wg(p.o)*.1/12,0),cost=12+s.cl.length;
+ s.cl.forEach(p=>p.m+=p.m>50?-1:1);
+ ch(Math.round(inc-cost),0,0,0);s.dl.mo=Math.round(inc-cost);
+ s.m++;
+ if(s.m===12){
+  const lines=[];s.m=0;s.y++;s.seasons++;
+  s.cl.forEach(p=>{p.a++;p.o=p.a<=24?Math.min(p.p,p.o+R(1,4)):p.a<=29?cl(p.o+R(-1,1),40,95):p.o-R(1,3);p.y--});
+  s.cl=s.cl.filter(p=>{if(p.a>=35){lines.push(`${p.n} завершил карьеру.`);return false}
+   if(p.y<=0){if(p.m>=45){p.y=R(2,4);lines.push(`${p.n} продлил контракт.`);return true}lines.push(`${p.n} не продлил с вами договор.`);ch(0,0,0,-3);return false}return true});
+  lines.unshift(`Сезон ${s.y-1}/${String(s.y).slice(2)} завершён. Капитал: ${money(s.c)}.`);
+  s.sum=lines.join(' ');
+ }
+ if(s.r<=0)s.over='Федерация отозвала лицензию: репутация упала до нуля.';
+ else if(s.t<=0)s.over='Клиенты потеряли доверие и ушли из агентства.';
+ else if(s.c<-60)s.over='Агентство обанкротилось: долги превысили допустимые.';
+ else if(s.seasons>=15)s.over='end';
+}
+function rank(){const sc=s.c+s.r*5+s.n*3+s.cl.reduce((a,p)=>a+p.o*2,0);return sc>2500?'Легенда рынка':sc>1400?'Влиятельный агент':sc>700?'Уверенный профессионал':'Агент средней руки'}
+
+/* ---------- Отрисовка ---------- */
+const $=id=>document.getElementById(id);
+function hud(){
+ $('date').textContent=`${MN[s.m]} ${s.m<6?s.y:s.y+1}, сезон ${s.y}/${String(s.y+1).slice(2)}`;
+ const row=(l,v,t,lo)=>`<div class="st${lo?' low':''}">${l}<b>${v}</b>${t?`<i><u style="width:${t}%"></u></i>`:''}</div>`;
+ $('stats').innerHTML=row('Капитал',Math.round(s.c)+'k',0,s.c<20)+row('Репутация',s.r,s.r,s.r<15)+row('Связи',s.n,s.n,0)+row('Доверие',s.t,s.t,s.t<15);
+ $('cl').innerHTML=s.cl.length?s.cl.map(p=>`<div class="cl"><b>${p.n}</b><span class="r">${p.o} из ${p.p}</span><span>${p.a} лет, контракт ещё ${p.y} г.</span><span class="r">настроение ${p.m}</span></div>`).join(''):'<p style="color:var(--mut)">Клиентов нет. Ищите новых игроков.</p>';
+ $('seas').textContent=`Сезонов пройдено: ${s.seasons} из 15`;
+}
+function put(html,btns){
+ $('stage').innerHTML=html;$('btns').innerHTML=btns;
+ card=$('stage').querySelector('.card');dx=0;
+}
+let dx=0;
+function show(){
+ busy=false;hud();
+ if(s.over){const end=s.over==='end';put(`<div class="card"><div class="who">Итог карьеры</div><h2>${end?'Карьера завершена':'Игра окончена'}</h2><p>${end?`Вы проработали 15 сезонов. Звание: ${rank()}.`:s.over}</p><p style="margin-top:10px">Капитал: ${money(s.c)}. Репутация: ${s.r}. Клиентов: ${s.cl.length}.</p></div>`,'<button class="one" id="again">Новая карьера</button>');$('again').onclick=reset;return}
+ if(s.sum){const t=s.sum;s.sum=null;save();info('Итоги сезона',t);return}
+ const c=card0=nextCard();hud();
+ put(`<div class="card" id="c"><span class="stamp l"></span><span class="stamp r"></span><div class="who">${c.w}</div><h2>${c.t}</h2><p>${c.x}</p><div class="sig">Решение агента</div></div>`,`<button id="bl">${c.a[0]}</button><button id="br">${c.b[0]}</button>`);
+ card.querySelector('.stamp.l').textContent=c.a[0];card.querySelector('.stamp.r').textContent=c.b[0];
+ $('bl').onclick=()=>decide(0);$('br').onclick=()=>decide(1);
+ card.addEventListener('pointerdown',e=>{if(busy)return;drag=e.clientX;card.setPointerCapture(e.pointerId)});
+ card.addEventListener('pointermove',e=>{if(drag===null)return;dx=e.clientX-drag;pose()});
+ card.addEventListener('pointerup',()=>{if(drag===null)return;drag=null;if(Math.abs(dx)>90)decide(dx<0?0:1);else{dx=0;card.classList.add('go');pose()}});
+ card.addEventListener('pointercancel',()=>{drag=null;dx=0;pose()});
+}
+let card0;
+function pose(){card.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;const k=Math.min(1,Math.abs(dx)/90);card.querySelector('.stamp.l').style.opacity=dx<0?k:0;card.querySelector('.stamp.r').style.opacity=dx>0?k:0;if(drag!==null)card.classList.remove('go')}
+function info(t,x){hud();put(`<div class="card"><div class="who">Агентство</div><h2>${t}</h2><p>${x}</p></div>`,'<button class="one" id="nx">Дальше</button>');$('nx').onclick=show}
+function decide(i){
+ if(busy)return;busy=true;
+ s.dl={};const res=card0[i?'b':'a'][1]();tick();save();
+ const d=s.dl,names={c:'Капитал',r:'Репутация',n:'Связи',t:'Доверие'};
+ const chips=['c','r','n','t'].filter(k=>d[k]).map(k=>`<span class="chip ${d[k]>0?'p':'m'}">${names[k]} ${d[k]>0?'+':'−'}${Math.abs(Math.round(d[k]))}</span>`).join('');
+ const mo=d.mo!==undefined?`<div class="sig">Месяц закрыт: ${money(d.mo)} от текущей работы.</div>`:'';
+ const dir=i?1:-1;card.classList.add('go');dx=dir*420;pose();card.style.opacity=0;
+ setTimeout(()=>{hud();put(`<div class="card"><div class="who">Результат: ${card0[i?'b':'a'][0]}</div><h2>${card0.t}</h2><p>${res}</p><div class="chips">${chips||'<span class="chip">Без последствий</span>'}</div>${mo}</div>`,'<button class="one" id="nx">Дальше</button>');$('nx').onclick=show;busy=false},230);
+}
+function reset(){if(s&&!s.over&&s.seasons+s.m>0&&!confirm('Стереть сохранение и начать заново?'))return;s=fresh();save();show()}
+document.addEventListener('keydown',e=>{if(busy)return;const nx=$('nx');if(nx&&(e.key==='Enter'||e.key==='ArrowRight'||e.key===' ')){e.preventDefault();nx.click();return}
+ if(e.key==='ArrowLeft'&&$('bl'))decide(0);if(e.key==='ArrowRight'&&$('br'))decide(1)});
+$('reset').onclick=reset;
+s=load()||fresh();show();
+</script>
+</body>
+</html>
